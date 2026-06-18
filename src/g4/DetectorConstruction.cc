@@ -226,8 +226,8 @@ G4LogicalVolume *
 Hodoscope::construct_hodoscope() {
     G4NistManager *nist = G4NistManager::Instance();
     G4LogicalVolume *layerX = _construct_layer(nSlabsX, 'X')
-                  //, *layerY = _construct_layer(nSlabsY, 'Y')
-                  ;
+                 , *layerY = _construct_layer(nSlabsY, 'Y');
+    
     float side = std::max(slabWidth*nSlabsX, slabWidth*nSlabsY);
     side = std::max(side, slabHeight);
     auto solidVol = new G4Box("solidVol",
@@ -246,17 +246,17 @@ Hodoscope::construct_hodoscope() {
         true );                            // overlaps checking
 
     // to rotate Y layer by 90 degrees
-    //G4RotationMatrix* rotMx = new G4RotationMatrix();
-    //rotMx->rotateZ(90.0 * deg); // Rotates 90 degrees around Y
+    G4RotationMatrix* rotMx = new G4RotationMatrix();
+    rotMx->rotateZ(90.0 * deg); // Rotates 90 degrees around Y
 
-    //new G4PVPlacement(rotMx,    // rotate Y layer by 90 degrees
-    //    G4ThreeVector(0, 0, slabDepth/2),           // at (0,0,0)
-    //    layerY,                                     // its logical volume
-    //    "hodoscopeY",                               // its name
-    //    logicVol,                                   // its mother  volume
-    //    false,                                      // no boolean operation
-    //    0,                                          // copy number
-    //    true );                            // overlaps checking
+    new G4PVPlacement(rotMx,    // rotate Y layer by 90 degrees
+        G4ThreeVector(0, 0, slabDepth/2),           // at (0,0,0)
+        layerY,                                     // its logical volume
+        "hodoscopeY",                               // its name
+        logicVol,                                   // its mother  volume
+        false,                                      // no boolean operation
+        0,                                          // copy number
+        true );                            // overlaps checking
     return logicVol;
 }
 
@@ -292,11 +292,11 @@ DetectorConstruction::Construct() {
     //auto calo = new HomogeneousCalo(25*cm, 15*cm, 15*cm, 5, 3);
     //G4LogicalVolume * logicCalo = calo->construct_calo();
 
-    auto calo = new HeterogeneousCalo(30*cm, 50*cm, 5, 8, 10, 5*cm, 1.5*cm);
-    G4LogicalVolume * logicCalo = calo->construct_calo();
+    //auto calo = new HeterogeneousCalo(30*cm, 50*cm, 5, 8, 10, 5*cm, 1.5*cm);
+    //G4LogicalVolume * logicCalo = calo->construct_calo();
 
-    //auto calo = new Hodoscope(2*cm, 34*cm, 2*cm, 16, 16);
-    //G4LogicalVolume * logicCalo = calo->construct_hodoscope();
+    auto calo = new Hodoscope(2*cm, 34*cm, 2*cm, 16, 16);
+    G4LogicalVolume * logicCalo = calo->construct_hodoscope();
 
     new G4PVPlacement(nullptr
             , G4ThreeVector(0, 0, 4*m)
@@ -322,6 +322,9 @@ DetectorConstruction::ConstructSDandField() {
     G4SDManager::GetSDMpointer()->AddNewDetector(absoSD);
 
     SetSensitiveDetector("CaloCell", absoSD);
+    
+    SetSensitiveDetector("logicSlabX", absoSD);
+    SetSensitiveDetector("logicSlabY", absoSD);
     // ^^^ CAVEAT: logic volume name:
     //      "phantom" for a water phantom (when it is constructed)
     //      "homoCell" for a cell of homogeneous calorimeter
